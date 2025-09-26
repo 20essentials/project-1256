@@ -1,0 +1,96 @@
+<svg id='svgRoot' aria-hidden='true'></svg>
+
+<style is:global>
+  #svgRoot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+
+    line {
+      stroke: #3f51b5;
+      stroke-width: 2;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  gsap.defaults({ ease: 'none' });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const svgns = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('svgRoot') as SVGSVGElement | null;
+    if (!svg) return;
+
+    const ease = 0.75;
+    const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+    const onMouse = (e: MouseEvent) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    };
+
+    const onTouch = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        pointer.x = e.touches[0].clientX;
+        pointer.y = e.touches[0].clientY;
+      }
+    };
+
+    window.addEventListener('mousemove', onMouse);
+    window.addEventListener('touchmove', onTouch, { passive: true });
+
+    window.addEventListener('resize', () => {
+      pointer.x = window.innerWidth / 2;
+      pointer.y = window.innerHeight / 2;
+    });
+
+    const total = 100;
+    type Point = { x: number; y: number };
+    type Item = { line: SVGLineElement; pos: Point; leader: Point };
+    const items: Item[] = [];
+
+    let leader: Point = pointer;
+    for (let i = 0; i < total; i++) {
+      const line = document.createElementNS(svgns, 'line');
+      const pos: Point = { x: -15, y: -15 };
+
+      line.setAttribute('x1', String(leader.x));
+      line.setAttribute('y1', String(leader.y));
+      line.setAttribute('x2', String(pos.x));
+      line.setAttribute('y2', String(pos.y));
+      line.style.opacity = String((total - i) / total);
+
+      svg.appendChild(line);
+      items.push({ line, pos, leader });
+      leader = pos;
+    }
+
+    const tick = () => {
+      for (const { line, pos, leader } of items) {
+        const lx = leader.x;
+        const ly = leader.y;
+
+        pos.x += (lx - pos.x) * ease;
+        pos.y += (ly - pos.y) * ease;
+
+        line.setAttribute('x1', String(lx));
+        line.setAttribute('y1', String(ly));
+        line.setAttribute('x2', String(pos.x));
+        line.setAttribute('y2', String(pos.y));
+      }
+    };
+
+    gsap.ticker.add(tick);
+
+    const cleanup = () => {
+      window.removeEventListener('mousemove', onMouse);
+      window.removeEventListener('touchmove', onTouch);
+      gsap.ticker.remove(tick);
+    };
+
+    window.addEventListener('beforeunload', cleanup);
+  });
+</script>
